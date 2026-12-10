@@ -13,8 +13,9 @@
 // exactly those files with the kit's own buildDossier, so the dossier the
 // site grades is byte for byte the one this program writes.
 
-import { readFileSync, writeFileSync, mkdirSync, cpSync, existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { readFileSync, writeFileSync, mkdirSync, cpSync, existsSync, chmodSync, readdirSync } from "node:fs";
+import { join, resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { buildBoard, type Snapshot } from "./lib/model.ts";
 import { buildDossier } from "./vendor/makefun-board.ts";
 
@@ -42,7 +43,14 @@ function main(): void {
       process.env.MAKEFUN_OUTPUT_DIR ??
       "/output",
   );
-  const repoDir = resolve(argValue(argv, "--repo") ?? process.cwd());
+  // The repo directory is resolved from this program's own location, not
+  // the working directory: the grader runs it as `node /bot/main.ts` from
+  // cwd / (never /bot), so process.cwd() would point at / and the dashboard
+  // copy below would fail. main.ts sits at the repo root, so its own
+  // directory IS the repo root. --repo still overrides it.
+  const repoDir = resolve(
+    argValue(argv, "--repo") ?? dirname(fileURLToPath(import.meta.url)),
+  );
 
   if (!existsSync(inputPath)) fail(`snapshot not found: ${inputPath}`);
   const snapshot = JSON.parse(
@@ -104,6 +112,18 @@ function main(): void {
   // what the site checks later is exactly what is written here.
   const dossier = buildDossier(outDir, { text_max_bytes: 65536 });
   writeFileSync(join(outDir, "dossier.json"), dossier);
+
+  // The grader reads the output as another user, so every file and
+  // directory it must open is made world-readable regardless of umask.
+  const makeWorldReadable = (dir: string): void => {
+    chmodSync(dir, 0o755);
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) makeWorldReadable(path);
+      else chmodSync(path, 0o644);
+    }
+  };
+  makeWorldReadable(outDir);
 
   const top = board.rows[0];
   console.log(
