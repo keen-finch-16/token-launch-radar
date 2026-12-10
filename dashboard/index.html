@@ -3,13 +3,71 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Token Radar: pre-token protocols ranked by implied value</title>
+<title>Token Radar — pre-token launches worth farming</title>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<a class="skip" href="#board">Skip to the board</a>
-<main id="board" tabindex="-1" aria-busy="true"></main>
-<script src="../data.js"></script>
+<header class="top">
+  <div>
+    <h1>Token Radar</h1>
+    <p class="sub">Pre-token DeFi launches, ranked by implied token value — and how to farm each one.</p>
+  </div>
+  <div class="meta" id="meta">Loading…</div>
+</header>
+
+<section class="filters">
+  <label>Chain
+    <select id="chainFilter"><option value="">All chains</option></select>
+  </label>
+  <label>Category
+    <select id="catFilter"><option value="">All categories</option></select>
+  </label>
+  <label class="check"><input type="checkbox" id="watchOnly"> Watchlist only</label>
+  <span class="count" id="rowCount"></span>
+</section>
+
+<main>
+  <table class="board" id="board">
+    <thead>
+      <tr>
+        <th class="num">#</th><th>Protocol</th><th>Category</th><th>Chains</th>
+        <th class="num">TVL</th><th class="num">7d</th><th class="num">Implied value</th><th>Multiple</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <aside class="drawer" id="drawer" hidden>
+    <button class="close" id="drawerClose" aria-label="Close">×</button>
+    <div id="detail"></div>
+  </aside>
+</main>
+
+<section class="panels">
+  <div class="panel" id="method">
+    <h2>How the value is figured</h2>
+    <p>Implied value = TVL × category multiple × growth × maturity × breadth.</p>
+    <ul>
+      <li><b>Category multiple</b> — the median market-cap / TVL of live-token protocols in the same category, shrunk toward the global median (12 prior observations) and clamped to 0.02–0.45. Categories with few peers lean on the global figure.</li>
+      <li><b>Growth</b> — seven-day TVL change, clamped to −60%…+120%, at half weight.</li>
+      <li><b>Maturity</b> — 0.6 for a brand-new listing, rising to 1.0 at two years; no listing date counts as one year.</li>
+      <li><b>Breadth</b> — +5% per extra chain, up to +20%.</li>
+    </ul>
+    <p class="fine">Live-token protocols never appear as rows. They exist only as comparables, priced by the market, so the multiple is read from the market — never invented.</p>
+  </div>
+  <div class="panel" id="peers">
+    <h2>Live-token comparables</h2>
+    <p class="fine">Median market-cap / TVL of protocols whose token already trades, by category. CEXs are excluded: they trade on a different basis.</p>
+    <table class="peers" id="peerTable">
+      <thead><tr><th>Category</th><th class="num">Peers</th><th class="num">Median mcap/TVL</th><th class="num">Multiple used</th></tr></thead>
+      <tbody id="peerRows"></tbody>
+    </table>
+  </div>
+</section>
+
+<footer class="foot">
+  <p>Data: DefiLlama snapshot, <span id="asOf"></span>. Values are model estimates, not investment advice. Farm at your own risk.</p>
+</footer>
 <script src="app.js"></script>
 </body>
 </html>
