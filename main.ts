@@ -115,12 +115,21 @@ function main(): void {
 
   // The grader reads the output as another user, so every file and
   // directory it must open is made world-readable regardless of umask.
+  // The output root itself is NEVER chmodded: in the grader it is a
+  // mount point owned by root (already mode 0777), and chmodding it as
+  // the unprivileged runner fails with EPERM and kills the run. Only
+  // the entries inside it are chmodded; subdirectories are created by
+  // this program and owned by the runner, so recursing into them and
+  // chmodding them is safe.
   const makeWorldReadable = (dir: string): void => {
-    chmodSync(dir, 0o755);
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const path = join(dir, entry.name);
-      if (entry.isDirectory()) makeWorldReadable(path);
-      else chmodSync(path, 0o644);
+      if (entry.isDirectory()) {
+        chmodSync(path, 0o755);
+        makeWorldReadable(path);
+      } else {
+        chmodSync(path, 0o644);
+      }
     }
   };
   makeWorldReadable(outDir);
